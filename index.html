@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neighbourhood OS — Production MVP</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-image:
+        radial-gradient(at 10% 0%, rgba(13, 148, 136, 0.13) 0px, transparent 50%),
+        radial-gradient(at 90% 10%, rgba(16, 185, 129, 0.11) 0px, transparent 45%);
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.15);
+        opacity: 0.72;
+      }
+    }
+
+    .anim-enter {
+      animation: fadeSlideUp 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .anim-pulse-dot {
+      animation: pulseSoft 2.4s ease-in-out infinite;
+    }
+
+    .card-hover {
+      transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+    }
+
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.16);
+      border-color: rgb(153, 246, 228);
+    }
+
+    .bar-fill {
+      transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-enter,
+      .anim-pulse-dot,
+      .card-hover,
+      .bar-fill {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen antialiased">
+  <div id="app" class="max-w-5xl mx-auto min-h-screen bg-white/95 backdrop-blur shadow-xl border-x border-slate-200/80 flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-gradient-to-r from-teal-950 via-teal-900 to-emerald-950 text-white px-4 sm:px-6 py-4 border-b border-teal-800/70 shadow-md">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 anim-pulse-dot"></span>
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight truncate">Neighbourhood OS</h1>
+            <span id="lang-pill" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-800/90 text-teal-100 border border-teal-700/70">EN</span>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Production MVP • Blank Workspace</span>
+          </div>
+          <p id="header-org-meta" class="text-xs text-teal-200/90 truncate mt-1">Configure your association &amp; location to start recording live data</p>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <button id="btn-open-intro" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-sm transition active:scale-95">
+            Intro &amp; Guide
+          </button>
+          <button id="btn-toggle-lang" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-teal-800/80 hover:bg-teal-700 text-teal-50 border border-teal-600/50 transition active:scale-95">
+            EN / தமிழ்
+          </button>
+          <button id="btn-export-json" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-teal-800/80 hover:bg-teal-700 text-teal-50 border border-teal-600/50 transition active:scale-95">
+            Export JSON
+          </button>
+          <label for="file-import-json" class="cursor-pointer px-3 py-1.5 text-xs font-semibold rounded-xl bg-teal-800/80 hover:bg-teal-700 text-teal-50 border border-teal-600/50 transition active:scale-95">
+            Import JSON
+          </label>
+          <input id="file-import-json" type="file" accept=".json,application/json" class="hidden" />
+          <button id="btn-clear-all" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition active:scale-95">
+            Reset Blank
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary MVP Navigation -->
+      <nav class="flex gap-1.5 mt-3.5 overflow-x-auto pb-0.5" aria-label="Primary MVP Sections">
+        <button id="tab-setup" type="button" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-teal-950 shadow-sm whitespace-nowrap transition">
+          1. Association &amp; Units
+        </button>
+        <button id="tab-residents" type="button" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-teal-100 hover:bg-teal-800/60 hover:text-white whitespace-nowrap transition">
+          2. Residents
+        </button>
+        <button id="tab-issues" type="button" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-teal-100 hover:bg-teal-800/60 hover:text-white whitespace-nowrap transition">
+          3. Issue Tickets
+        </button>
+        <button id="tab-notices-polls" type="button" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-teal-100 hover:bg-teal-800/60 hover:text-white whitespace-nowrap transition">
+          4. Notices &amp; Polls
+        </button>
+        <button id="tab-finance-docs" type="button" class="tab-btn px-3.5 py-2 rounded-xl text-xs font-medium text-teal-100 hover:bg-teal-800/60 hover:text-white whitespace-nowrap transition">
+          5. Finance &amp; Docs
+        </button>
+      </nav>
+    </header>
+
+    <!-- Status / Validation Banner -->
+    <div id="status-banner" class="hidden mx-4 sm:mx-6 mt-4 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs font-medium flex items-center justify-between gap-3 shadow-md anim-enter">
+      <span id="status-banner-text"></span>
+      <button id="btn-dismiss-banner" type="button" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold transition">✕</button>
+    </div>
+
+    <!-- Main Workspace -->
+    <main id="workspace" class="flex-1 p-4 sm:p-6 space-y-5"></main>
+
+    <!-- Footer -->
+    <footer class="px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50/90 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+      <span class="font-medium">Neighbourhood OS • Apartment, Community &amp; Civic Governance</span>
+      <span id="counts-summary" class="font-semibold text-teal-900">0 units • 0 residents • 0 tickets • 0 ledger entries</span>
+    </footer>
+  </div>
+
+  <!-- Intro & Interactive Tutorial Overlay -->
+  <div id="intro-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="max-w-2xl w-full rounded-3xl bg-white border border-slate-200 shadow-2xl overflow-hidden anim-enter">
+      <div class="bg-gradient-to-r from-teal-950 via-teal-900 to-emerald-900 text-white px-6 py-5 flex items-start justify-between gap-4">
+        <div>
+          <span id="tutorial-step-badge" class="inline-block text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+            Step 1 of 5 • Welcome
+          </span>
+          <h2 id="tutorial-title" class="text-lg sm:text-xl font-extrabold tracking-tight mt-2">Welcome to Neighbourhood OS</h2>
+          <p id="tutorial-subtitle" class="text-xs text-teal-200 mt-1">One platform across three layers: Apartment OS, Community OS, and Civic OS — starting with a clean, blank slate for your real data.</p>
+        </div>
+        <button id="btn-close-intro" type="button" class="px-2.5 py-1 rounded-xl bg-teal-800/80 hover:bg-teal-700 text-teal-100 text-xs font-bold transition">
+          Skip
+        </button>
+      </div>
+
+      <!-- Tutorial Progress Bar -->
+      <div class="w-full h-1.5 bg-slate-100">
+        <div id="tutorial-progress-bar" class="h-full bg-emerald-500 bar-fill" style="width:20%"></div>
+      </div>
+
+      <div id="tutorial-body" class="p-6 space-y-4 text-xs sm:text-sm text-slate-700"></div>
+
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-step" type="button" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold transition">
+            ← Previous
+          </button>
+          <button id="btn-next-step" type="button" class="px-4 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold transition">
+            Next Step →
+          </button>
+        </div>
+        <button id="btn-launch-workspace" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">
+          Start Using Live Workspace
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'neighbourhood_os_prod_mvp_v1';
+
+      const TUTORIAL_STEPS = [
+        {
+          badge: 'Step 1 of 5 • Product Vision',
+          title: 'Welcome to Neighbourhood OS',
+          subtitle: 'Apartment operations • Neighbourhood services • Civic accountability',
+          targetTab: 'setup',
+          highlights: [
+            'Zero pre-loaded test data: every table and counter starts empty so you can enter real association, unit, resident, ticket, poll, and finance records.',
+            'Three-layer architecture: keep private apartment records separate from broader community services and ward-level civic reporting.',
+            'Bilingual support: toggle between English and Tamil (தமிழ்) headers/labels anytime and export/import JSON snapshots.'
+          ]
+        },
+        {
+          badge: 'Step 2 of 5 • Organisation & Units',
+          title: 'Set Up Your Association & Units',
+          subtitle: 'Tab 1 — Association & Units',
+          targetTab: 'setup',
+          highlights: [
+            'Enter your association or street community name, registration number, city, ward/locality, and billing cycle.',
+            'Add each building block, flat/unit number, floor, unit type, occupancy status, and monthly maintenance dues.',
+            'Live KPI cards at the top automatically reflect your real unit, resident, ticket, and ledger counts.'
+          ]
+        },
+        {
+          badge: 'Step 3 of 5 • Resident Registry',
+          title: 'Onboard Residents & Verify Members',
+          subtitle: 'Tab 2 — Residents',
+          targetTab: 'residents',
+          highlights: [
+            'Add owners, tenants, family members, or committee members with mobile numbers, units, and verification badges.',
+            'Use Bulk CSV Row Import to paste spreadsheet rows (Name, Phone, Unit, Role, Email) with automatic validation.',
+            'Click a resident’s verification pill to toggle between Pending and Verified.'
+          ]
+        },
+        {
+          badge: 'Step 4 of 5 • Tickets, Notices & Polls',
+          title: 'Track Issue Lifecycles, Notices & Polls',
+          subtitle: 'Tabs 3 & 4 — Issue Tickets + Notices & Polls',
+          targetTab: 'issues',
+          highlights: [
+            'Log apartment or civic issues, set visibility and priority, advance lifecycle statuses, and post timestamped update notes.',
+            'Filter tickets across All, Apartment, or Civic views.',
+            'Publish notices and launch community polls with live vote counts and progress bars.'
+          ]
+        },
+        {
+          badge: 'Step 5 of 5 • Ledger, Docs & Backup',
+          title: 'Maintain Transparent Finances & Backups',
+          subtitle: 'Tab 5 — Finance & Docs + Header Controls',
+          targetTab: 'finance-docs',
+          highlights: [
+            'Record maintenance collections and expenses with approval status and live net balance calculation.',
+            'Store document titles, categories, versions, visibility levels, and storage references.',
+            'Use Export JSON and Import JSON in the top bar anytime to save or restore your live dataset.'
+          ]
+        }
+      ];
+
+      const emptyState = {
+        lang: 'en',
+        activeTab: 'setup',
+        issueFilterScope: 'all',
+        showIntroOnLoad: true,
+        tutorialStep: 0,
+        org: {
+          name: '',
+          regNumber: '',
+          orgType: 'Apartment Association / RWA',
+          contactEmail: '',
+          contactPhone: '',
+          billingCycle: 'Monthly',
+          city: '',
+          wardOrLocality: '',
+          totalUnits: ''
+        },
+        units: [],
+        residents: [],
+        issues: [],
+        notices: [],
+        polls: [],
+        transactions: [],
+        documents: []
+      };
+
+      const LIFECYCLE_STATES = [
+        'Reported',
+        'Acknowledged',
+        'Assigned',
+        'In Progress',
+        'Resolved',
+        'Verified',
+        'Closed',
+        'On Hold',
+        'Reopened',
+        'Duplicate',
+        'Rejected'
+      ];
+
+      function cloneEmpty() {
+        return JSON.parse(JSON.stringify(emptyState));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return cloneEmpty();
+          const parsed = JSON.parse(raw);
+          return Object.assign(cloneEmpty(), parsed, {
+            org: Object.assign(cloneEmpty().org, parsed.org || {})
+          });
+        } catch (_err) {
+          return cloneEmpty();
+        }
+      }
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      let state = loadState();
+      let introOpen = Boolean(state.showIntroOnLoad);
+
+      function notify(msg) {
+        const banner = document.getElementById('status-banner');
+        const txt = document.getElementById('status-banner-text');
+        txt.textContent = msg;
+        banner.classList.remove('hidden');
+      }
+
+      function dismissNotify() {
+        document.getElementById('status-banner').classList.add('hidden');
+      }
+
+      function formatINR(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return '₹0';
+        return '₹' + n.toLocaleString('en-IN');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function openIntro(stepIndex) {
+        if (typeof stepIndex === 'number') {
+          state.tutorialStep = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, stepIndex));
+        }
+        introOpen = true;
+        renderIntro();
+      }
+
+      function closeIntro(markSeen) {
+        introOpen = false;
+        if (markSeen) {
+          state.showIntroOnLoad = false;
+          persistState();
+        }
+        renderIntro();
+      }
+
+      function stepTutorial(delta) {
+        const nextIdx = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, state.tutorialStep + delta));
+        state.tutorialStep = nextIdx;
+        const step = TUTORIAL_STEPS[nextIdx];
+        if (step && step.targetTab) {
+          state.activeTab = step.targetTab;
+        }
+        persistState();
+        render();
+        renderIntro();
+      }
+
+      function renderIntro() {
+        const modal = document.getElementById('intro-modal');
+        if (!introOpen) {
+          modal.classList.add('hidden');
+          return;
+        }
+        modal.classList.remove('hidden');
+        const idx = Math.max(0, Math.min(TUTORIAL_STEPS.length - 1, state.tutorialStep || 0));
+        const step = TUTORIAL_STEPS[idx];
+        document.getElementById('tutorial-step-badge').textContent = step.badge;
+        document.getElementById('tutorial-title').textContent = step.title;
+        document.getElementById('tutorial-subtitle').textContent = step.subtitle;
+        document.getElementById('tutorial-progress-bar').style.width = `${Math.round(((idx + 1) / TUTORIAL_STEPS.length) * 100)}%`;
+
+        document.getElementById('tutorial-body').innerHTML = `
+          <div class="space-y-2.5">
+            ${step.highlights
+              .map(
+                (h, i) => `
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-teal-900 text-white text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${escapeHtml(h)}</p>
+              </div>`
+              )
+              .join('')}
+          </div>
+        `;
+
+        const prevBtn = document.getElementById('btn-prev-step');
+        const nextBtn = document.getElementById('btn-next-step');
+        prevBtn.disabled = idx === 0;
+        prevBtn.classList.toggle('opacity-40', idx === 0);
+        nextBtn.disabled = idx === TUTORIAL_STEPS.length - 1;
+        nextBtn.classList.toggle('opacity-40', idx === TUTORIAL_STEPS.length - 1);
+      }
+
+      function setTab(tabName) {
+        state.activeTab = tabName;
+        persistState();
+        render();
+      }
+
+      function toggleLang() {
+        state.lang = state.lang === 'en' ? 'ta' : 'en';
+        persistState();
+        notify(state.lang === 'ta' ? 'தமிழ் / English bilingual labels enabled' : 'English primary labels enabled');
+        render();
+      }
+
+      function clearAllData() {
+        state = cloneEmpty();
+        state.showIntroOnLoad = false;
+        introOpen = false;
+        persistState();
+        notify('Workspace reset to blank state. Ready for your real data.');
+        render();
+        renderIntro();
+      }
+
+      function exportJson() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'neighbourhood-os-live-data.json';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        notify('Exported workspace snapshot to neighbourhood-os-live-data.json');
+      }
+
+      function handleImportJson(e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(String(ev.target.result || '{}'));
+            state = Object.assign(cloneEmpty(), parsed, {
+              org: Object.assign(cloneEmpty().org, parsed.org || {})
+            });
+            persistState();
+            notify('Imported data from ' + file.name);
+            render();
+          } catch (_err) {
+            notify('Invalid JSON file. Please verify the file contents.');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      }
+
+      function saveOrg(e) {
+        e.preventDefault();
+        state.org = {
+          name: document.getElementById('org-name').value.trim(),
+          regNumber: document.getElementById('org-reg').value.trim(),
+          orgType: document.getElementById('org-type').value,
+          contactEmail: document.getElementById('org-email').value.trim(),
+          contactPhone: document.getElementById('org-phone').value.trim(),
+          billingCycle: document.getElementById('org-cycle').value,
+          city: document.getElementById('org-city').value.trim(),
+          wardOrLocality: document.getElementById('org-ward').value.trim(),
+          totalUnits: document.getElementById('org-units').value.trim()
+        };
+        persistState();
+        notify('Association profile & governance metadata saved.');
+        render();
+      }
+
+      function addUnit(e) {
+        e.preventDefault();
+        const block = document.getElementById('unit-block').value.trim();
+        const number = document.getElementById('unit-number').value.trim();
+        const floor = document.getElementById('unit-floor').value.trim();
+        const unitType = document.getElementById('unit-type').value.trim();
+        const occupancy = document.getElementById('unit-occupancy').value;
+        const dues = Number(document.getElementById('unit-dues').value) || 0;
+        if (!number) {
+          notify('Unit / flat / door number is required.');
+          return;
+        }
+        state.units.push({
+          id: 'UNIT-' + String(Date.now()).slice(-5),
+          block: block || 'Main',
+          number,
+          floor: floor || '-',
+          unitType: unitType || 'Standard',
+          occupancy,
+          dues
+        });
+        document.getElementById('unit-number').value = '';
+        document.getElementById('unit-floor').value = '';
+        document.getElementById('unit-dues').value = '';
+        persistState();
+        notify('Added unit ' + number);
+        render();
+      }
+
+      function deleteUnit(unitId) {
+        state.units = state.units.filter((u) => u.id !== unitId);
+        persistState();
+        notify('Removed unit ' + unitId);
+        render();
+      }
+
+      function addResident(e) {
+        e.preventDefault();
+        const name = document.getElementById('res-name').value.trim();
+        const phone = document.getElementById('res-phone').value.trim();
+        const email = document.getElementById('res-email').value.trim();
+        const unitLabel = document.getElementById('res-unit').value.trim();
+        const roleType = document.getElementById('res-role').value;
+        const verification = document.getElementById('res-verified').value;
+        if (!name || !phone) {
+          notify('Resident full name and mobile number are required.');
+          return;
+        }
+        state.residents.push({
+          id: 'RES-' + String(Date.now()).slice(-5),
+          name,
+          phone,
+          email,
+          unitLabel: unitLabel || 'Unassigned',
+          roleType,
+          verification
+        });
+        document.getElementById('res-name').value = '';
+        document.getElementById('res-phone').value = '';
+        document.getElementById('res-email').value = '';
+        document.getElementById('res-unit').value = '';
+        persistState();
+        notify('Added resident ' + name);
+        render();
+      }
+
+      function toggleResidentVerification(resId) {
+        state.residents = state.residents.map((r) => {
+          if (r.id !== resId) return r;
+          return Object.assign({}, r, {
+            verification: r.verification === 'Verified' ? 'Pending' : 'Verified'
+          });
+        });
+        persistState();
+        notify('Updated resident verification status.');
+        render();
+      }
+
+      function importResidentsCsv() {
+        const raw = document.getElementById('csv-residents-input').value.trim();
+        if (!raw) {
+          notify('Paste CSV rows (Name, Phone, Unit, Role, Email) first.');
+          return;
+        }
+        const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        let added = 0;
+        let skipped = 0;
+        lines.forEach((line, idx) => {
+          const cols = line.split(',').map((c) => c.trim());
+          if (idx === 0 && cols[0].toLowerCase() === 'name') return;
+          const [name, phone, unitLabel, roleType, email] = cols;
+          if (!name || !phone) {
+            skipped += 1;
+            return;
+          }
+          state.residents.push({
+            id: 'RES-' + String(Date.now() + idx).slice(-5),
+            name,
+            phone,
+            email: email || '',
+            unitLabel: unitLabel || 'Unassigned',
+            roleType: roleType || 'Owner',
+            verification: 'Pending'
+          });
+          added += 1;
+        });
+        document.getElementById('csv-residents-input').value = '';
+        persistState();
+        notify('CSV import complete: ' + added + ' imported, ' + skipped + ' skipped.');
+        render();
+      }
+
+      function deleteResident(resId) {
+        state.residents = state.residents.filter((r) => r.id !== resId);
+        persistState();
+        notify('Removed resident ' + resId);
+        render();
+      }
+
+      function createIssue(e) {
+        e.preventDefault();
+        const title = document.getElementById('iss-title').value.trim();
+        const category = document.getElementById('iss-category').value;
+        const scope = document.getElementById('iss-scope').value;
+        const visibility = document.getElementById('iss-visibility').value;
+        const location = document.getElementById('iss-location').value.trim();
+        const priority = document.getElementById('iss-priority').value;
+        const assignedTo = document.getElementById('iss-assignee').value.trim();
+        const desc = document.getElementById('iss-desc').value.trim();
+
+        if (!title) {
+          notify('Issue summary is required.');
+          return;
+        }
+        const ticket = {
+          id: (scope === 'civic' ? 'CIV-' : 'TKT-') + String(Date.now()).slice(-5),
+          title,
+          category,
+          scope,
+          visibility,
+          location: location || state.org.wardOrLocality || 'Unspecified',
+          priority,
+          status: 'Reported',
+          assignedTo: assignedTo || 'Unassigned',
+          desc,
+          noteHistory: [],
+          createdAt: new Date().toLocaleDateString('en-IN')
+        };
+        state.issues.unshift(ticket);
+        document.getElementById('iss-title').value = '';
+        document.getElementById('iss-location').value = '';
+        document.getElementById('iss-assignee').value = '';
+        document.getElementById('iss-desc').value = '';
+        persistState();
+        notify('Created ticket ' + ticket.id);
+        render();
+      }
+
+      function updateIssueStatus(issueId, newStatus) {
+        state.issues = state.issues.map((it) =>
+          it.id === issueId ? Object.assign({}, it, { status: newStatus }) : it
+        );
+        persistState();
+        notify('Ticket ' + issueId + ' moved to ' + newStatus);
+        render();
+      }
+
+      function addIssueNote(issueId, noteText) {
+        const clean = String(noteText || '').trim();
+        if (!clean) return;
+        state.issues = state.issues.map((it) => {
+          if (it.id !== issueId) return it;
+          const history = Array.isArray(it.noteHistory) ? it.noteHistory.slice() : [];
+          history.unshift({
+            text: clean,
+            at: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
+          });
+          return Object.assign({}, it, { noteHistory: history });
+        });
+        persistState();
+        notify('Added update note to ' + issueId);
+        render();
+      }
+
+      function addNotice(e) {
+        e.preventDefault();
+        const title = document.getElementById('notice-title').value.trim();
+        const category = document.getElementById('notice-category').value;
+        const body = document.getElementById('notice-body').value.trim();
+        const visibility = document.getElementById('notice-visibility').value;
+        if (!title || !body) {
+          notify('Enter both notice headline and message.');
+          return;
+        }
+        state.notices.unshift({
+          id: 'NTC-' + String(Date.now()).slice(-5),
+          title,
+          category,
+          body,
+          visibility,
+          date: new Date().toLocaleDateString('en-IN')
+        });
+        document.getElementById('notice-title').value = '';
+        document.getElementById('notice-body').value = '';
+        persistState();
+        notify('Published notice.');
+        render();
+      }
+
+      function createPoll(e) {
+        e.preventDefault();
+        const question = document.getElementById('poll-question').value.trim();
+        const rawOpts = document.getElementById('poll-options').value.trim();
+        const opts = rawOpts
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+        if (!question || opts.length < 2) {
+          notify('Provide a poll question and at least 2 options separated by commas.');
+          return;
+        }
+        state.polls.unshift({
+          id: 'POLL-' + String(Date.now()).slice(-5),
+          question,
+          votedIndex: null,
+          options: opts.map((label) => ({ label, votes: 0 }))
+        });
+        document.getElementById('poll-question').value = '';
+        document.getElementById('poll-options').value = '';
+        persistState();
+        notify('Created poll.');
+        render();
+      }
+
+      function castPollVote(pollId, optIdx) {
+        state.polls = state.polls.map((poll) => {
+          if (poll.id !== pollId) return poll;
+          if (poll.votedIndex === optIdx) return poll;
+          const nextOpts = poll.options.map((o, idx) => {
+            let v = o.votes;
+            if (idx === optIdx) v += 1;
+            if (poll.votedIndex !== null && idx === poll.votedIndex) v = Math.max(0, v - 1);
+            return Object.assign({}, o, { votes: v });
+          });
+          return Object.assign({}, poll, { votedIndex: optIdx, options: nextOpts });
+        });
+        persistState();
+        notify('Vote recorded.');
+        render();
+      }
+
+      function addTransaction(e) {
+        e.preventDefault();
+        const txType = document.getElementById('fin-type').value;
+        const category = document.getElementById('fin-category').value.trim();
+        const approval = document.getElementById('fin-approval').value;
+        const amount = Number(document.getElementById('fin-amount').value);
+        const note = document.getElementById('fin-note').value.trim();
+        if (!Number.isFinite(amount) || amount <= 0) {
+          notify('Enter a valid positive amount.');
+          return;
+        }
+        state.transactions.unshift({
+          id: 'FIN-' + String(Date.now()).slice(-5),
+          txType,
+          category: category || 'General',
+          approval,
+          amount,
+          note,
+          date: new Date().toLocaleDateString('en-IN')
+        });
+        document.getElementById('fin-category').value = '';
+        document.getElementById('fin-amount').value = '';
+        document.getElementById('fin-note').value = '';
+        persistState();
+        notify('Recorded ' + txType.toLowerCase() + ' entry.');
+        render();
+      }
+
+      function addDocument(e) {
+        e.preventDefault();
+        const title = document.getElementById('doc-title').value.trim();
+        const category = document.getElementById('doc-category').value.trim();
+        const version = document.getElementById('doc-version').value.trim();
+        const access = document.getElementById('doc-access').value;
+        const refLink = document.getElementById('doc-link').value.trim();
+        if (!title) {
+          notify('Document title is required.');
+          return;
+        }
+        state.documents.unshift({
+          id: 'DOC-' + String(Date.now()).slice(-5),
+          title,
+          category: category || 'Records',
+          version: version || 'v1.0',
+          access,
+          refLink,
+          date: new Date().toLocaleDateString('en-IN')
+        });
+        document.getElementById('doc-title').value = '';
+        document.getElementById('doc-category').value = '';
+        document.getElementById('doc-version').value = '';
+        document.getElementById('doc-link').value = '';
+        persistState();
+        notify('Saved document metadata.');
+        render();
+      }
+
+      function renderHeaderAndFooter() {
+        const isTa = state.lang === 'ta';
+        document.getElementById('lang-pill').textContent = isTa ? 'TA / EN' : 'EN';
+        const orgLabel = state.org.name || (isTa ? 'சங்க விவரம் உள்ளிடவும்' : 'Unconfigured Association');
+        const locLabel = [state.org.wardOrLocality, state.org.city].filter(Boolean).join(', ');
+        const regLabel = state.org.regNumber ? 'Reg: ' + state.org.regNumber : '';
+        document.getElementById('header-org-meta').textContent =
+          [orgLabel, regLabel, locLabel, state.org.totalUnits ? state.org.totalUnits + ' units' : '']
+            .filter(Boolean)
+            .join(' • ');
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isCurrent = btn.id === 'tab-' + state.activeTab;
+          btn.className =
+            'tab-btn px-3.5 py-2 rounded-xl text-xs whitespace-nowrap transition ' +
+            (isCurrent
+              ? 'font-bold bg-white text-teal-950 shadow-sm'
+              : 'font-medium text-teal-100 hover:bg-teal-800/60 hover:text-white');
+        });
+
+        document.getElementById('counts-summary').textContent =
+          `${state.units.length} units • ${state.residents.length} residents • ${state.issues.length} tickets • ${state.transactions.length} ledger entries`;
+      }
+
+      function renderSetupTab() {
+        const unitsRows = state.units.length
+          ? state.units
+              .map(
+                (u) => `
+              <tr class="border-t border-slate-100 hover:bg-slate-50/80 transition">
+                <td class="py-2.5 pr-3 font-semibold text-slate-900">${escapeHtml(u.block)}</td>
+                <td class="py-2.5 pr-3 font-bold text-teal-900">${escapeHtml(u.number)}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(u.floor)}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(u.unitType)}</td>
+                <td class="py-2.5 pr-3 text-slate-700">${escapeHtml(u.occupancy)}</td>
+                <td class="py-2.5 pr-3 text-right font-semibold text-slate-900">${formatINR(u.dues)}</td>
+                <td class="py-2.5 text-right">
+                  <button type="button" data-del-unit="${escapeHtml(u.id)}" class="del-unit-btn text-xs font-semibold text-rose-700 hover:underline">Remove</button>
+                </td>
+              </tr>`
+              )
+              .join('')
+          : `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-500">No units added yet. Add your first building/unit below.</td></tr>`;
+
+        return `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 anim-enter">
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Configured Units</p>
+              <p class="text-xl font-extrabold text-teal-950 mt-1">${state.units.length}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Residents</p>
+              <p class="text-xl font-extrabold text-teal-950 mt-1">${state.residents.length}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Active Tickets</p>
+              <p class="text-xl font-extrabold text-amber-800 mt-1">${state.issues.length}</p>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-slate-200 bg-white card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Ledger Entries</p>
+              <p class="text-xl font-extrabold text-emerald-800 mt-1">${state.transactions.length}</p>
+            </div>
+          </div>
+
+          <form id="org-form" class="p-5 rounded-2xl border border-slate-200 bg-white space-y-4 shadow-xs anim-enter card-hover">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Association &amp; Community Profile</h2>
+                <p class="text-xs text-slate-500 mt-0.5">${state.lang === 'ta' ? 'சங்க பதிவு, முகவரி மற்றும் நிர்வாக விவரங்கள்' : 'Registration details, ward/locality boundaries, and maintenance cycle'}</p>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-900 border border-teal-200">Multi-Tenant Scope</span>
+            </div>
+
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Association / Community Name</label>
+                <input id="org-name" type="text" value="${escapeHtml(state.org.name)}" placeholder="Enter association or street name" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Registration / Society ID</label>
+                <input id="org-reg" type="text" value="${escapeHtml(state.org.regNumber)}" placeholder="Optional registration no." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Organisation Type</label>
+                <select id="org-type" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:border-teal-600 focus:outline-none">
+                  <option value="Apartment Association / RWA" ${state.org.orgType === 'Apartment Association / RWA' ? 'selected' : ''}>Apartment Association / RWA</option>
+                  <option value="Street / Neighbourhood Association" ${state.org.orgType === 'Street / Neighbourhood Association' ? 'selected' : ''}>Street / Neighbourhood Association</option>
+                  <option value="Apartment Federation" ${state.org.orgType === 'Apartment Federation' ? 'selected' : ''}>Apartment Federation</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">City / District</label>
+                <input id="org-city" type="text" value="${escapeHtml(state.org.city)}" placeholder="City or district" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Ward / Zone / Locality</label>
+                <input id="org-ward" type="text" value="${escapeHtml(state.org.wardOrLocality)}" placeholder="Ward, zone, or locality" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Billing / Maintenance Cycle</label>
+                <select id="org-cycle" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white focus:border-teal-600 focus:outline-none">
+                  <option value="Monthly" ${state.org.billingCycle === 'Monthly' ? 'selected' : ''}>Monthly</option>
+                  <option value="Quarterly" ${state.org.billingCycle === 'Quarterly' ? 'selected' : ''}>Quarterly</option>
+                  <option value="Half-Yearly" ${state.org.billingCycle === 'Half-Yearly' ? 'selected' : ''}>Half-Yearly</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Official Contact Email</label>
+                <input id="org-email" type="email" value="${escapeHtml(state.org.contactEmail)}" placeholder="committee@example.org" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Official Helpline / Phone</label>
+                <input id="org-phone" type="text" value="${escapeHtml(state.org.contactPhone)}" placeholder="Contact phone" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Planned Total Units</label>
+                <input id="org-units" type="number" min="0" value="${escapeHtml(state.org.totalUnits)}" placeholder="0" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:border-teal-600 focus:outline-none" />
+              </div>
+            </div>
+
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold shadow-sm transition active:scale-95">
+              Save Association Profile
+            </button>
+          </form>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Buildings, Blocks &amp; Units</h2>
+            <form id="unit-form" class="grid sm:grid-cols-7 gap-2">
+              <input id="unit-block" type="text" placeholder="Block / Wing" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="unit-number" type="text" placeholder="Unit / Flat No. *" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="unit-floor" type="text" placeholder="Floor" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="unit-type" type="text" placeholder="Type (e.g. 2BHK)" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="unit-occupancy" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Owner Occupied">Owner Occupied</option>
+                <option value="Tenant Occupied">Tenant Occupied</option>
+                <option value="Vacant">Vacant</option>
+              </select>
+              <input id="unit-dues" type="number" min="0" step="0.01" placeholder="Dues (₹)" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition active:scale-95">
+                + Add Unit
+              </button>
+            </form>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-slate-500 border-b border-slate-200">
+                    <th class="pb-2 pr-3">Block</th>
+                    <th class="pb-2 pr-3">Unit</th>
+                    <th class="pb-2 pr-3">Floor</th>
+                    <th class="pb-2 pr-3">Type</th>
+                    <th class="pb-2 pr-3">Occupancy</th>
+                    <th class="pb-2 pr-3 text-right">Dues</th>
+                    <th class="pb-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>${unitsRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderResidentsTab() {
+        const resRows = state.residents.length
+          ? state.residents
+              .map(
+                (r) => `
+              <tr class="border-t border-slate-100 hover:bg-slate-50/80 transition">
+                <td class="py-2.5 pr-3 font-bold text-slate-900">${escapeHtml(r.name)}</td>
+                <td class="py-2.5 pr-3 text-slate-700">${escapeHtml(r.phone)}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(r.email || '-')}</td>
+                <td class="py-2.5 pr-3 font-semibold text-teal-900">${escapeHtml(r.unitLabel)}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(r.roleType)}</td>
+                <td class="py-2.5 pr-3">
+                  <button type="button" data-verify-res="${escapeHtml(r.id)}" class="verify-res-btn text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
+                    r.verification === 'Verified'
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                      : 'bg-amber-50 text-amber-800 border-amber-200'
+                  }">${escapeHtml(r.verification)}</button>
+                </td>
+                <td class="py-2.5 text-right">
+                  <button type="button" data-del-res="${escapeHtml(r.id)}" class="del-res-btn text-xs font-semibold text-rose-700 hover:underline">Remove</button>
+                </td>
+              </tr>`
+              )
+              .join('')
+          : `<tr><td colspan="7" class="py-6 text-center text-xs text-slate-500">No residents recorded yet. Add entries manually or import CSV rows below.</td></tr>`;
+
+        return `
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Register Resident / Member</h2>
+            <form id="resident-form" class="grid sm:grid-cols-6 gap-2">
+              <input id="res-name" type="text" placeholder="Full Name *" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="res-phone" type="text" placeholder="Mobile Number *" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="res-email" type="email" placeholder="Email (optional)" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="res-unit" type="text" placeholder="Unit / Flat" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="res-role" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Owner">Owner</option>
+                <option value="Tenant">Tenant</option>
+                <option value="Family Member">Family Member</option>
+                <option value="Committee Member">Committee Member</option>
+              </select>
+              <select id="res-verified" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Pending">Pending</option>
+                <option value="Verified">Verified</option>
+              </select>
+            </form>
+            <button id="btn-submit-resident" type="button" class="px-4 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold transition active:scale-95">
+              + Add Resident
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-2.5 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Bulk CSV Row Import</h2>
+            <p class="text-xs text-slate-600">Paste comma-separated rows: <code class="bg-slate-100 px-1.5 py-0.5 rounded">Name, Phone, Unit, Role, Email</code>.</p>
+            <textarea id="csv-residents-input" rows="3" placeholder="Name, Phone, Unit, Role, Email" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"></textarea>
+            <button id="btn-import-csv" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition active:scale-95">
+              Import CSV Rows
+            </button>
+          </div>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-2.5 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Resident Directory (${state.residents.length})</h2>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-slate-500 border-b border-slate-200">
+                    <th class="pb-2 pr-3">Name</th>
+                    <th class="pb-2 pr-3">Mobile</th>
+                    <th class="pb-2 pr-3">Email</th>
+                    <th class="pb-2 pr-3">Unit</th>
+                    <th class="pb-2 pr-3">Role</th>
+                    <th class="pb-2 pr-3">Verification</th>
+                    <th class="pb-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>${resRows}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderIssuesTab() {
+        const statusOptionsHtml = (current) =>
+          LIFECYCLE_STATES.map(
+            (st) => `<option value="${st}" ${st === current ? 'selected' : ''}>${st}</option>`
+          ).join('');
+
+        const filteredIssues = state.issues.filter((it) =>
+          state.issueFilterScope === 'all' ? true : it.scope === state.issueFilterScope
+        );
+
+        const issueCards = filteredIssues.length
+          ? filteredIssues
+              .map((it) => {
+                const notesHtml = Array.isArray(it.noteHistory) && it.noteHistory.length
+                  ? `<div class="mt-2 pt-2 border-t border-slate-100 space-y-1">
+                      ${it.noteHistory
+                        .map(
+                          (n) =>
+                            `<p class="text-[11px] text-slate-600 bg-slate-50 px-2.5 py-1.5 rounded-lg"><span class="font-semibold text-slate-800">${escapeHtml(n.at)}:</span> ${escapeHtml(n.text)}</p>`
+                        )
+                        .join('')}
+                    </div>`
+                  : '';
+
+                return `
+                  <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5 card-hover">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-xs font-bold text-teal-900">${escapeHtml(it.id)} • ${escapeHtml(it.category)} • ${it.scope === 'civic' ? 'Civic OS' : 'Apartment OS'}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-50 text-teal-900 border border-teal-200">${escapeHtml(it.visibility || 'Association Only')}</span>
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-800">${escapeHtml(it.priority)}</span>
+                      </div>
+                    </div>
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(it.title)}</p>
+                    ${it.desc ? `<p class="text-xs text-slate-600">${escapeHtml(it.desc)}</p>` : ''}
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+                      <span class="text-slate-500">Location: ${escapeHtml(it.location)} • Assignee: ${escapeHtml(it.assignedTo)} • ${escapeHtml(it.createdAt)}</span>
+                      <select data-issue-id="${escapeHtml(it.id)}" class="issue-status-select px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-semibold">
+                        ${statusOptionsHtml(it.status)}
+                      </select>
+                    </div>
+                    <div class="flex gap-2 pt-1">
+                      <input type="text" data-note-input="${escapeHtml(it.id)}" placeholder="Add resolution or escalation update note..." class="issue-note-input flex-1 px-2.5 py-1.5 text-xs rounded-xl border border-slate-300" />
+                      <button type="button" data-note-btn="${escapeHtml(it.id)}" class="issue-note-btn px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold transition">
+                        Add Note
+                      </button>
+                    </div>
+                    ${notesHtml}
+                  </div>`;
+              })
+              .join('')
+          : `<div class="p-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50/60 text-center text-xs text-slate-500">No tickets match the current filter. Create a ticket above to start tracking.</div>`;
+
+        return `
+          <form id="issue-form" class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Create Issue Ticket</h2>
+            <div class="grid sm:grid-cols-4 gap-2">
+              <input id="iss-title" type="text" placeholder="Issue summary *" class="sm:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="iss-scope" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="apartment">Apartment Ticket</option>
+                <option value="civic">Civic / Public Issue</option>
+              </select>
+              <select id="iss-visibility" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Association Only">Association Only</option>
+                <option value="Committee Only">Committee Only</option>
+                <option value="Public Civic">Public Civic</option>
+              </select>
+            </div>
+            <div class="grid sm:grid-cols-4 gap-2">
+              <select id="iss-category" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Plumbing">Plumbing</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Water Supply">Water Supply</option>
+                <option value="Lift / Common Area">Lift / Common Area</option>
+                <option value="Roads & Drainage">Roads &amp; Drainage</option>
+                <option value="Waste & Sanitation">Waste &amp; Sanitation</option>
+                <option value="Security & Parking">Security &amp; Parking</option>
+              </select>
+              <input id="iss-location" type="text" placeholder="Block / Unit / Street" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="iss-priority" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Medium">Medium Priority</option>
+                <option value="High">High Priority</option>
+                <option value="Urgent">Urgent Priority</option>
+                <option value="Low">Low Priority</option>
+              </select>
+              <input id="iss-assignee" type="text" placeholder="Assignee / Dept" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <textarea id="iss-desc" rows="2" placeholder="Detailed description, evidence notes, or escalation reference" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"></textarea>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold transition active:scale-95">
+              Submit Ticket
+            </button>
+          </form>
+
+          <div class="space-y-3 anim-enter">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-bold text-slate-900">Tickets (${filteredIssues.length})</h2>
+              <div class="flex gap-1.5">
+                <button type="button" data-filter-scope="all" class="filter-scope-btn px-2.5 py-1 rounded-lg text-xs font-semibold ${state.issueFilterScope === 'all' ? 'bg-teal-900 text-white' : 'bg-slate-100 text-slate-700'}">All</button>
+                <button type="button" data-filter-scope="apartment" class="filter-scope-btn px-2.5 py-1 rounded-lg text-xs font-semibold ${state.issueFilterScope === 'apartment' ? 'bg-teal-900 text-white' : 'bg-slate-100 text-slate-700'}">Apartment</button>
+                <button type="button" data-filter-scope="civic" class="filter-scope-btn px-2.5 py-1 rounded-lg text-xs font-semibold ${state.issueFilterScope === 'civic' ? 'bg-teal-900 text-white' : 'bg-slate-100 text-slate-700'}">Civic</button>
+              </div>
+            </div>
+            <div class="space-y-2.5">${issueCards}</div>
+          </div>
+        `;
+      }
+
+      function renderNoticesAndPollsTab() {
+        const noticesList = state.notices.length
+          ? state.notices
+              .map(
+                (n) => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 space-y-1 card-hover">
+                <div class="flex items-center justify-between text-[11px] text-slate-500">
+                  <span class="font-bold text-teal-900">${escapeHtml(n.category || 'Notice')} • ${escapeHtml(n.visibility)}</span>
+                  <span>${escapeHtml(n.date)}</span>
+                </div>
+                <p class="text-sm font-bold text-slate-900">${escapeHtml(n.title)}</p>
+                <p class="text-xs text-slate-700">${escapeHtml(n.body)}</p>
+              </div>`
+              )
+              .join('')
+          : `<p class="text-xs text-slate-500 py-4 text-center">No notices published yet.</p>`;
+
+        const pollsList = state.polls.length
+          ? state.polls
+              .map((poll) => {
+                const total = poll.options.reduce((s, o) => s + o.votes, 0);
+                const optsHtml = poll.options
+                  .map((o, idx) => {
+                    const pct = total > 0 ? Math.round((o.votes / total) * 100) : 0;
+                    const chosen = poll.votedIndex === idx;
+                    return `
+                      <button type="button" data-poll-id="${escapeHtml(poll.id)}" data-opt-idx="${idx}"
+                        class="vote-btn w-full text-left p-2.5 rounded-xl border transition ${
+                          chosen ? 'border-teal-700 bg-teal-50/90' : 'border-slate-200 hover:bg-slate-50'
+                        }">
+                        <div class="flex justify-between text-xs font-semibold text-slate-900">
+                          <span>${escapeHtml(o.label)}</span>
+                          <span>${o.votes} (${pct}%)</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200 rounded-full mt-1.5 overflow-hidden">
+                          <div class="h-full bg-teal-700 rounded-full bar-fill" style="width:${pct}%"></div>
+                        </div>
+                      </button>`;
+                  })
+                  .join('');
+                return `
+                  <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-2.5 card-hover">
+                    <p class="text-sm font-bold text-slate-900">${escapeHtml(poll.question)}</p>
+                    <div class="space-y-2">${optsHtml}</div>
+                  </div>`;
+              })
+              .join('')
+          : `<p class="text-xs text-slate-500 py-4 text-center">No polls created yet.</p>`;
+
+        return `
+          <div class="grid md:grid-cols-2 gap-5 anim-enter">
+            <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs card-hover">
+              <h2 class="text-sm font-bold text-slate-900">Publish Announcement / Notice</h2>
+              <form id="notice-form" class="space-y-2.5">
+                <input id="notice-title" type="text" placeholder="Announcement headline *" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+                <div class="grid grid-cols-2 gap-2">
+                  <select id="notice-category" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                    <option value="Maintenance">Maintenance</option>
+                    <option value="Governance">Governance</option>
+                    <option value="Water Supply">Water Supply</option>
+                    <option value="Security">Security</option>
+                    <option value="General">General</option>
+                  </select>
+                  <select id="notice-visibility" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                    <option value="Association Only">Association Only</option>
+                    <option value="All Members">All Members</option>
+                    <option value="Public Civic">Public Civic</option>
+                  </select>
+                </div>
+                <textarea id="notice-body" rows="3" placeholder="Notice message & schedule details" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300"></textarea>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold transition active:scale-95">
+                  Publish Notice
+                </button>
+              </form>
+              <div class="space-y-2 pt-3 border-t border-slate-100">${noticesList}</div>
+            </div>
+
+            <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs card-hover">
+              <h2 class="text-sm font-bold text-slate-900">Create Resident Poll</h2>
+              <form id="poll-form" class="space-y-2.5">
+                <input id="poll-question" type="text" placeholder="Question for residents *" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+                <input id="poll-options" type="text" placeholder="Options separated by commas *" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition active:scale-95">
+                  Start Poll
+                </button>
+              </form>
+              <div class="space-y-2.5 pt-3 border-t border-slate-100">${pollsList}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderFinanceAndDocsTab() {
+        const totalIn = state.transactions
+          .filter((t) => t.txType === 'Income')
+          .reduce((s, t) => s + t.amount, 0);
+        const totalOut = state.transactions
+          .filter((t) => t.txType === 'Expense')
+          .reduce((s, t) => s + t.amount, 0);
+        const balance = totalIn - totalOut;
+
+        const txRows = state.transactions.length
+          ? state.transactions
+              .map(
+                (t) => `
+              <tr class="border-t border-slate-100 hover:bg-slate-50/80 transition">
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(t.date)}</td>
+                <td class="py-2.5 pr-3 font-bold ${t.txType === 'Income' ? 'text-emerald-700' : 'text-rose-700'}">${escapeHtml(t.txType)}</td>
+                <td class="py-2.5 pr-3 text-slate-800">${escapeHtml(t.category)}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(t.approval || 'Approved')}</td>
+                <td class="py-2.5 pr-3 text-slate-600">${escapeHtml(t.note)}</td>
+                <td class="py-2.5 text-right font-extrabold text-slate-900">${formatINR(t.amount)}</td>
+              </tr>`
+              )
+              .join('')
+          : `<tr><td colspan="6" class="py-6 text-center text-xs text-slate-500">No financial records entered yet.</td></tr>`;
+
+        const docsList = state.documents.length
+          ? state.documents
+              .map(
+                (d) => `
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/80 flex items-center justify-between gap-2 card-hover">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-slate-900 truncate">${escapeHtml(d.title)} <span class="text-[11px] font-semibold text-teal-800">(${escapeHtml(d.version || 'v1.0')})</span></p>
+                  <p class="text-[11px] text-slate-600">${escapeHtml(d.category)} • ${escapeHtml(d.access)} • ${escapeHtml(d.date)}</p>
+                  ${d.refLink ? `<p class="text-[11px] text-teal-800 break-all mt-0.5">${escapeHtml(d.refLink)}</p>` : ''}
+                </div>
+              </div>`
+              )
+              .join('')
+          : `<p class="text-xs text-slate-500 py-4 text-center">No documents logged yet.</p>`;
+
+        return `
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 anim-enter">
+            <div class="p-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Total Collections</p>
+              <p class="text-lg font-extrabold text-emerald-950 mt-1">${formatINR(totalIn)}</p>
+            </div>
+            <div class="p-4 rounded-2xl border border-rose-200/80 bg-rose-50/60 card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-rose-800">Total Expenses</p>
+              <p class="text-lg font-extrabold text-rose-950 mt-1">${formatINR(totalOut)}</p>
+            </div>
+            <div class="p-4 rounded-2xl border border-teal-200/80 bg-teal-50/60 card-hover">
+              <p class="text-[11px] font-semibold uppercase tracking-wide text-teal-800">Net Fund Balance</p>
+              <p class="text-lg font-extrabold text-teal-950 mt-1">${formatINR(balance)}</p>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Maintenance &amp; Expense Ledger</h2>
+            <form id="fin-form" class="grid sm:grid-cols-6 gap-2">
+              <select id="fin-type" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Income">Income / Dues</option>
+                <option value="Expense">Expense</option>
+              </select>
+              <input id="fin-category" type="text" placeholder="Category" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="fin-approval" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Approved">Approved</option>
+                <option value="Pending Approval">Pending Approval</option>
+                <option value="Audited">Audited</option>
+              </select>
+              <input id="fin-amount" type="number" min="0.01" step="0.01" placeholder="Amount (₹) *" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="fin-note" type="text" placeholder="Voucher / unit note" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <button type="submit" class="px-3 py-2 rounded-xl bg-teal-900 hover:bg-teal-800 text-white text-xs font-semibold transition active:scale-95">
+                Save Entry
+              </button>
+            </form>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead>
+                  <tr class="text-slate-500 border-b border-slate-200">
+                    <th class="pb-2 pr-3">Date</th>
+                    <th class="pb-2 pr-3">Type</th>
+                    <th class="pb-2 pr-3">Category</th>
+                    <th class="pb-2 pr-3">Status</th>
+                    <th class="pb-2 pr-3">Note</th>
+                    <th class="pb-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>${txRows}</tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-xs anim-enter card-hover">
+            <h2 class="text-sm font-bold text-slate-900">Documents &amp; Bye-Laws Repository</h2>
+            <form id="doc-form" class="grid sm:grid-cols-5 gap-2">
+              <input id="doc-title" type="text" placeholder="Document title *" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="doc-category" type="text" placeholder="Category" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="doc-version" type="text" placeholder="Version (e.g. v1.0)" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <select id="doc-access" class="px-3 py-2 text-xs rounded-xl border border-slate-300 bg-white">
+                <option value="Association Only">Association Only</option>
+                <option value="Committee Only">Committee Only</option>
+                <option value="Public">Public</option>
+              </select>
+              <input id="doc-link" type="text" placeholder="Storage / drive reference" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </form>
+            <button id="btn-submit-doc" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition active:scale-95">
+              Add Document Record
+            </button>
+            <div class="space-y-2 pt-2">${docsList}</div>
+          </div>
+        `;
+      }
+
+      function bindDynamicListeners() {
+        const orgForm = document.getElementById('org-form');
+        if (orgForm) orgForm.addEventListener('submit', saveOrg);
+
+        const unitForm = document.getElementById('unit-form');
+        if (unitForm) unitForm.addEventListener('submit', addUnit);
+
+        document.querySelectorAll('.del-unit-btn').forEach((btn) => {
+          btn.addEventListener('click', () => deleteUnit(btn.getAttribute('data-del-unit')));
+        });
+
+        const resForm = document.getElementById('resident-form');
+        if (resForm) resForm.addEventListener('submit', addResident);
+
+        const resBtn = document.getElementById('btn-submit-resident');
+        if (resBtn && resForm) resBtn.addEventListener('click', () => resForm.requestSubmit());
+
+        document.querySelectorAll('.verify-res-btn').forEach((btn) => {
+          btn.addEventListener('click', () => toggleResidentVerification(btn.getAttribute('data-verify-res')));
+        });
+
+        const csvBtn = document.getElementById('btn-import-csv');
+        if (csvBtn) csvBtn.addEventListener('click', importResidentsCsv);
+
+        document.querySelectorAll('.del-res-btn').forEach((btn) => {
+          btn.addEventListener('click', () => deleteResident(btn.getAttribute('data-del-res')));
+        });
+
+        const issueForm = document.getElementById('issue-form');
+        if (issueForm) issueForm.addEventListener('submit', createIssue);
+
+        document.querySelectorAll('.issue-status-select').forEach((sel) => {
+          sel.addEventListener('change', (ev) =>
+            updateIssueStatus(sel.getAttribute('data-issue-id'), ev.target.value)
+          );
+        });
+
+        document.querySelectorAll('.issue-note-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-note-btn');
+            const inp = document.querySelector(`.issue-note-input[data-note-input="${id}"]`);
+            if (inp) {
+              addIssueNote(id, inp.value);
+              inp.value = '';
+            }
+          });
+        });
+
+        document.querySelectorAll('.filter-scope-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.issueFilterScope = btn.getAttribute('data-filter-scope');
+            persistState();
+            render();
+          });
+        });
+
+        const noticeForm = document.getElementById('notice-form');
+        if (noticeForm) noticeForm.addEventListener('submit', addNotice);
+
+        const pollForm = document.getElementById('poll-form');
+        if (pollForm) pollForm.addEventListener('submit', createPoll);
+
+        document.querySelectorAll('.vote-btn').forEach((btn) => {
+          btn.addEventListener('click', () =>
+            castPollVote(btn.getAttribute('data-poll-id'), Number(btn.getAttribute('data-opt-idx')))
+          );
+        });
+
+        const finForm = document.getElementById('fin-form');
+        if (finForm) finForm.addEventListener('submit', addTransaction);
+
+        const docForm = document.getElementById('doc-form');
+        if (docForm) docForm.addEventListener('submit', addDocument);
+
+        const docBtn = document.getElementById('btn-submit-doc');
+        if (docBtn && docForm) docBtn.addEventListener('click', () => docForm.requestSubmit());
+      }
+
+      function render() {
+        renderHeaderAndFooter();
+        const ws = document.getElementById('workspace');
+        if (state.activeTab === 'setup') {
+          ws.innerHTML = renderSetupTab();
+        } else if (state.activeTab === 'residents') {
+          ws.innerHTML = renderResidentsTab();
+        } else if (state.activeTab === 'issues') {
+          ws.innerHTML = renderIssuesTab();
+        } else if (state.activeTab === 'notices-polls') {
+          ws.innerHTML = renderNoticesAndPollsTab();
+        } else {
+          ws.innerHTML = renderFinanceAndDocsTab();
+        }
+        bindDynamicListeners();
+      }
+
+      document.getElementById('tab-setup').addEventListener('click', () => setTab('setup'));
+      document.getElementById('tab-residents').addEventListener('click', () => setTab('residents'));
+      document.getElementById('tab-issues').addEventListener('click', () => setTab('issues'));
+      document.getElementById('tab-notices-polls').addEventListener('click', () => setTab('notices-polls'));
+      document.getElementById('tab-finance-docs').addEventListener('click', () => setTab('finance-docs'));
+
+      document.getElementById('btn-open-intro').addEventListener('click', () => openIntro(0));
+      document.getElementById('btn-close-intro').addEventListener('click', () => closeIntro(true));
+      document.getElementById('btn-launch-workspace').addEventListener('click', () => closeIntro(true));
+      document.getElementById('btn-prev-step').addEventListener('click', () => stepTutorial(-1));
+      document.getElementById('btn-next-step').addEventListener('click', () => stepTutorial(1));
+
+      document.getElementById('btn-toggle-lang').addEventListener('click', toggleLang);
+      document.getElementById('btn-export-json').addEventListener('click', exportJson);
+      document.getElementById('file-import-json').addEventListener('change', handleImportJson);
+      document.getElementById('btn-clear-all').addEventListener('click', clearAllData);
+      document.getElementById('btn-dismiss-banner').addEventListener('click', dismissNotify);
+
+      render();
+      renderIntro();
+    })();
+  </script>
+</body>
+</html>

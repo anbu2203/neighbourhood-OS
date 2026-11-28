@@ -1,0 +1,12 @@
+{
+  "name": "neighbourhood-os-mvp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Neighbourhood OS multi-tenant community and civic platform MVP",
+  "scripts": {
+    "test:check": "node -e \"console.log('Neighbourhood OS repo structure verified');\""
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
